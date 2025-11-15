@@ -74,6 +74,52 @@ public class BillingSystem {
         System.out.println("Product added successfully!");
     }
 
+    // NEW METHOD: Update Product
+    public void updateProduct() {
+        if (products.length == 0) {
+            System.out.println("No products available to update!");
+            return;
+        }
+        
+        showProducts();
+        System.out.print("Select product to update (enter number): ");
+        int index = scanner.nextInt() - 1;
+        scanner.nextLine(); // consume newline
+        
+        if (index < 0 || index >= products.length) {
+            System.out.println("Invalid selection!");
+            return;
+        }
+        
+        Product productToUpdate = products[index];
+        
+        System.out.print("Enter new product name (" + productToUpdate.getName() + "): ");
+        String newName = scanner.nextLine();
+        if (newName.isEmpty()) {
+            newName = productToUpdate.getName();
+        }
+        
+        System.out.print("Enter new price (" + productToUpdate.getPrice() + "): ");
+        String priceInput = scanner.nextLine();
+        double newPrice = priceInput.isEmpty() ? productToUpdate.getPrice() : Double.parseDouble(priceInput);
+        
+        System.out.print("Enter new quantity (" + productToUpdate.getQuantity() + "): ");
+        String qtyInput = scanner.nextLine();
+        int newQuantity = qtyInput.isEmpty() ? productToUpdate.getQuantity() : Integer.parseInt(qtyInput);
+        
+        // Update in database
+        boolean success = SQLiteDatabase.updateProduct(productToUpdate.getName(), newName, newPrice, newQuantity);
+        
+        if (success) {
+            System.out.println("Product updated successfully!");
+            // Reload products
+            ArrayList<Product> productList = SQLiteDatabase.loadProducts();
+            this.products = productList.toArray(new Product[0]);
+        } else {
+            System.out.println("Failed to update product!");
+        }
+    }
+
     public void showProducts() {
         System.out.println("\n=== PRODUCTS ===");
         if (products.length == 0) {
@@ -151,7 +197,7 @@ public class BillingSystem {
                 System.out.println((i+1) + ". " + p.getName() + " - ₹" + p.getPrice() + " - Available: " + p.getQuantity());
             }
 
-            // FIXED: Better input handling for product selection
+            
             int prodIndex = -1;
             while (prodIndex < 0 || prodIndex >= searchResults.length) {
                 System.out.print("Select product (enter number): ");
@@ -177,7 +223,7 @@ public class BillingSystem {
 
             Product selectedProduct = searchResults[prodIndex];
             
-            // FIXED: Better input handling for quantity
+            
             int qty = -1;
             while (qty <= 0 || qty > selectedProduct.getQuantity()) {
                 System.out.print("Enter quantity: ");
@@ -200,16 +246,16 @@ public class BillingSystem {
             cart.put(selectedProduct, qty);
             total += selectedProduct.getPrice() * qty;
             
-            // Update product quantity in SQLite database
+            
             selectedProduct.setQuantity(selectedProduct.getQuantity() - qty);
             SQLiteDatabase.updateProductQuantity(selectedProduct.getName(), selectedProduct.getQuantity());
         }
 
-        // Calculate GST (18%)
+       
         double gst = total * 0.18;
         double finalTotal = total + gst;
 
-        // Print bill
+        
         System.out.println("\n=== BILL ===");
         System.out.println("Customer: " + selectedCustomer.getName());
         System.out.println("Phone: " + selectedCustomer.getPhoneNumber());
@@ -224,10 +270,58 @@ public class BillingSystem {
         System.out.println("Total: ₹" + String.format("%.2f", finalTotal));
         System.out.println("=====================");
 
-        // Save bill to SQLite database (only if cart is not empty)
+        
         if (!cart.isEmpty()) {
             SQLiteDatabase.saveBill(selectedCustomer.getName(), selectedCustomer.getPhoneNumber(), 
                                    total, gst, finalTotal, cart);
+        }
+    }
+
+    // Main menu method with Update Product option
+    public static void showMainMenu() {
+        BillingSystem billingSystem = new BillingSystem();
+        Scanner scanner = new Scanner(System.in);
+        
+        while (true) {
+            System.out.println("\n=== MAIN MENU ===");
+            System.out.println("1. Add Customer");
+            System.out.println("2. Show Customers");
+            System.out.println("3. Add Product");
+            System.out.println("4. Update Product"); // NEW OPTION
+            System.out.println("5. Show Products");
+            System.out.println("6. Generate Bill");
+            System.out.println("7. Logout");
+            System.out.print("Choose option: ");
+            
+            int choice = scanner.nextInt();
+            scanner.nextLine();
+            
+            switch (choice) {
+                case 1:
+                    billingSystem.addCustomer();
+                    break;
+                case 2:
+                    billingSystem.showCustomers();
+                    break;
+                case 3:
+                    billingSystem.addProduct();
+                    break;
+                case 4: // NEW CASE FOR UPDATE PRODUCT
+                    billingSystem.updateProduct();
+                    break;
+                case 5:
+                    billingSystem.showProducts();
+                    break;
+                case 6:
+                    billingSystem.generateBill();
+                    break;
+                case 7:
+                    System.out.println("Logged out successfully!");
+                    scanner.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice!");
+            }
         }
     }
 }

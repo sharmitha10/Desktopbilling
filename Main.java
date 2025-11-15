@@ -1,65 +1,24 @@
-import java.util.Scanner;
+import javax.swing.*;
+import java.util.Scanner;  // Add this import
 
 public class Main {
     public static void main(String[] args) {
         // Initialize SQLite database (creates tables automatically)
         SQLiteDatabase.initializeDatabase();
-        
-        Scanner scanner = new Scanner(System.in);
         User.loadUsers();
         
-        // Authentication
-        while (true) {
-            System.out.println("=== DESKTOP BILLING SYSTEM ===");
-            System.out.println("1. Login");
-            System.out.println("2. Signup");
-            System.out.println("3. Exit");
-            System.out.print("Choose option: ");
-            
-            int choice = scanner.nextInt();
-            scanner.nextLine();
-            
-            switch (choice) {
-                case 1:
-                    System.out.print("Username: ");
-                    String loginUser = scanner.nextLine();
-                    System.out.print("Password: ");
-                    String loginPass = scanner.nextLine();
-                    
-                    if (User.login(loginUser, loginPass)) {
-                        System.out.println("Login successful!");
-                        showMainMenu(scanner);
-                    } else {
-                        System.out.println("Invalid credentials!");
-                    }
-                    break;
-                    
-                case 2:
-                    System.out.print("Choose username: ");
-                    String signupUser = scanner.nextLine();
-                    System.out.print("Choose password: ");
-                    String signupPass = scanner.nextLine();
-                    
-                    if (User.signup(signupUser, signupPass)) {
-                        System.out.println("Signup successful! Please login.");
-                    } else {
-                        System.out.println("Username already exists!");
-                    }
-                    break;
-                    
-                case 3:
-                    System.out.println("Thank you for using Desktop Billing System!");
-                    scanner.close();
-                    return;
-                    
-                default:
-                    System.out.println("Invalid choice!");
+        // Use SwingUtilities to make it thread-safe
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                new LoginFrame();
             }
-        }
+        });
     }
     
-    private static void showMainMenu(Scanner scanner) {
+    // Keep your existing console main menu method
+    public static void showMainMenu() {
         BillingSystem billingSystem = new BillingSystem();
+        Scanner scanner = new Scanner(System.in);
         
         while (true) {
             System.out.println("\n=== MAIN MENU ===");
@@ -92,6 +51,7 @@ public class Main {
                     break;
                 case 6:
                     System.out.println("Logged out successfully!");
+                    scanner.close();
                     return;
                 default:
                     System.out.println("Invalid choice!");

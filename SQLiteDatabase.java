@@ -5,7 +5,7 @@ import java.util.HashMap;
 public class SQLiteDatabase {
     private static final String DB_URL = "jdbc:sqlite:billing_system.db";
     
-    // Load the SQLite JDBC driver - ADD THIS STATIC BLOCK
+    
     static {
         try {
             Class.forName("org.sqlite.JDBC");
@@ -16,28 +16,28 @@ public class SQLiteDatabase {
         }
     }
     
-    // Initialize database and create tables automatically
+   
     public static void initializeDatabase() {
         try (Connection conn = DriverManager.getConnection(DB_URL);
              Statement stmt = conn.createStatement()) {
             
             System.out.println("Connected to SQLite database successfully!");
             
-            // Create users table
+          
             String createUsersTable = "CREATE TABLE IF NOT EXISTS users (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "username TEXT UNIQUE NOT NULL, " +
                     "password TEXT NOT NULL)";
             stmt.execute(createUsersTable);
             
-            // Create customers table
+           
             String createCustomersTable = "CREATE TABLE IF NOT EXISTS customers (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "name TEXT NOT NULL, " +
                     "phone_number TEXT UNIQUE NOT NULL)";
             stmt.execute(createCustomersTable);
             
-            // Create products table
+            
             String createProductsTable = "CREATE TABLE IF NOT EXISTS products (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "name TEXT NOT NULL, " +
@@ -45,7 +45,7 @@ public class SQLiteDatabase {
                     "quantity INTEGER NOT NULL)";
             stmt.execute(createProductsTable);
             
-            // Create bills table (for storing bill history)
+            
             String createBillsTable = "CREATE TABLE IF NOT EXISTS bills (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "customer_name TEXT NOT NULL, " +
@@ -56,7 +56,7 @@ public class SQLiteDatabase {
                     "bill_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP)";
             stmt.execute(createBillsTable);
             
-            // Create bill_items table (for storing bill details)
+            
             String createBillItemsTable = "CREATE TABLE IF NOT EXISTS bill_items (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "bill_id INTEGER, " +
@@ -73,7 +73,7 @@ public class SQLiteDatabase {
         }
     }
     
-    // User operations
+   
     public static boolean saveUser(String username, String password) {
         String sql = "INSERT INTO users(username, password) VALUES(?, ?)";
         
@@ -109,7 +109,7 @@ public class SQLiteDatabase {
         return users;
     }
     
-    // Customer operations
+    
     public static boolean saveCustomer(Customer customer) {
         String sql = "INSERT INTO customers(name, phone_number) VALUES(?, ?)";
         
@@ -148,7 +148,7 @@ public class SQLiteDatabase {
         return customers;
     }
     
-    // Product operations
+    
     public static boolean saveProduct(Product product) {
         String sql = "INSERT INTO products(name, price, quantity) VALUES(?, ?, ?)";
         
@@ -189,7 +189,7 @@ public class SQLiteDatabase {
         return products;
     }
     
-    // Update product quantity
+   
     public static boolean updateProductQuantity(String productName, int newQuantity) {
         String sql = "UPDATE products SET quantity = ? WHERE name = ?";
         
@@ -207,7 +207,28 @@ public class SQLiteDatabase {
         }
     }
     
-    // Save bill to database
+    // NEW METHOD: Update product details
+    public static boolean updateProduct(String oldName, String newName, double newPrice, int newQuantity) {
+        String sql = "UPDATE products SET name = ?, price = ?, quantity = ? WHERE name = ?";
+        
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setString(1, newName);
+            pstmt.setDouble(2, newPrice);
+            pstmt.setInt(3, newQuantity);
+            pstmt.setString(4, oldName);
+            
+            int rowsAffected = pstmt.executeUpdate();
+            return rowsAffected > 0;
+            
+        } catch (SQLException e) {
+            System.out.println("Error updating product: " + e.getMessage());
+            return false;
+        }
+    }
+    
+    
     public static boolean saveBill(String customerName, String customerPhone, 
                                   double total, double gst, double finalTotal,
                                   HashMap<Product, Integer> cart) {
@@ -223,7 +244,7 @@ public class SQLiteDatabase {
             pstmt.setDouble(5, finalTotal);
             pstmt.executeUpdate();
             
-            // Get the generated bill ID
+            
             ResultSet rs = pstmt.getGeneratedKeys();
             if (rs.next()) {
                 int billId = rs.getInt(1);
@@ -239,7 +260,7 @@ public class SQLiteDatabase {
         }
     }
     
-    // Helper method to save bill items
+    
     private static void saveBillItems(int billId, HashMap<Product, Integer> cart) {
         String sql = "INSERT INTO bill_items(bill_id, product_name, quantity, price) VALUES(?, ?, ?, ?)";
         
